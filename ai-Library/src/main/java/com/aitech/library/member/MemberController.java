@@ -1,0 +1,101 @@
+package com.aitech.library.member;
+
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.dao.DuplicateKeyException;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+import org.springframework.stereotype.Controller;
+import org.springframework.ui.Model;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.ResponseBody;
+
+import jakarta.servlet.http.HttpSession;
+import jakarta.websocket.Session;
+
+@Controller
+public class MemberController {
+	
+	// db를 처리할 Dao를 만들고 Autowired주입
+	@Autowired
+	private MemberDao memberDao;
+	
+	
+	@Autowired
+	private BCryptPasswordEncoder passwordEncoder;
+	
+	// registermember 화면만 보여줌
+	@RequestMapping("/registermember")
+	public String registerMember() {
+		return "user/register_member";
+	}
+	
+	//실제 저장 담당
+	@RequestMapping("/registermemberconfirm")
+	public String registerMemberConfirm(memberVo memberVo) {
+		memberVo.setM_pw(passwordEncoder.encode(memberVo.getM_pw()));
+		try {
+			memberDao.insertMember(memberVo);
+		} catch (DuplicateKeyException e) {
+			return "redirect:/registermember";
+		}
+		                            
+		return "redirect:/loginmember";
+	}
+	
+	//아까 만든 스크립트(아이디 중복체크 등) 던지기
+	@RequestMapping("/checkid")
+	@ResponseBody //스크립트 던져야해서 리스판스바디
+	public String checkId(@RequestParam("m_id") String m_id) {
+		return String.valueOf(memberDao.countById(m_id));
+	}
+	
+	//로그인
+	@RequestMapping("/loginmember")
+	public String loginmember() {
+		return "user/login_member";
+	}
+	
+	//로그인 처리
+	@RequestMapping("/loginmemberconfirm")
+	public String loginmemberConfirm(@RequestParam("m_id") String m_id, 
+			@RequestParam("m_pw") String m_pw, HttpSession session) {
+		memberVo member = memberDao.getMemberById(m_id);
+//		if (member != null && member.getM_pw().equals(m_pw)) {
+		if (member != null && passwordEncoder.matches(m_pw, member.getM_pw())) {
+		session.setAttribute("loginMember", member);
+			return "redirect:/booklist";
+		}
+		return "redirect:/loginmember";
+	}
+	
+	//로그아웃
+	@RequestMapping("/logoutmember")
+	public String logoutmember(HttpSession session) {
+		session.invalidate(); //세션 없애기 - 로그아웃하려면
+		return "redirect:/booklist";
+	}
+	
+	//정보수정
+	@RequestMapping("/modifymember")
+	public String modifymember(@RequestParam("m_no") int m_no, Model model) {
+		memberVo member = memberDao.getDetailMember(m_no);
+		if(member == null)
+			return "redirect:/booklist";
+		model.addAttribute("member", member); 
+		return "user/modify_member";
+	}
+	
+	@RequestMapping("/modifymemberconfirm")
+	public String modifymemberconfrim(memberVo memberVo) {
+		if(memberVo.getM_pw() == null || memberVo.getM_pw().isEmpty() ) {
+			memberVo oldmember = memberDao.getDetailMember(memberVo.getM_no());
+			memberVo.setM_pw(oldmember.getM_pw());
+		} else {
+			memberVo.setM_pw(passwordEncoder.encode(memberVo.getM_pw()));
+		}
+		memberDao.updateMember(memberVo);
+		return "redirect:/booklist";
+	}
+	
+	
+}
