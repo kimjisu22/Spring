@@ -59,4 +59,21 @@ public class MemberDao {
 		jdbcTemplate.update(sql, memberVo.getM_pw(), memberVo.getM_name(), memberVo.getM_gender(),
 				memberVo.getM_phone(), memberVo.getM_mail(), memberVo.getM_no());
 	}
+	
+	public memberVo getMemberByIdMail(String m_id, String m_mail) {
+		String sql = "SELECT * FROM member WHERE m_id = ? AND m_mail = ?";
+		System.out.println(sql);
+		System.out.println(m_id);
+		System.out.println(m_mail);
+		
+		try {
+			return jdbcTemplate.queryForObject(sql, new MemberRowMapper(), m_id, m_mail);
+		} catch (EmptyResultDataAccessException e) {
+			return null;
+		}
+	}
+	public void updatePassword(int m_no, String m_pw) {
+		String sql = "UPDATE member SET m_pw = ? , m_mode_date = now() WHERE m_no = ?";
+		jdbcTemplate.update(sql, m_pw, m_no);
+		}
 }

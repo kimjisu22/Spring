@@ -21,7 +21,7 @@
 						</div>
 						<p class="text-center mt-4 mb-0">
 							<a href="/registerMember" class="text-decoration-none fw-semibold ">회원가입</a>
-							<a href="/findPassword" class="text-decoration-none fw-semibold ms-3">비밀번호 찾기</a>
+							<a href="/findpassword" class="text-decoration-none fw-semibold ms-3">비밀번호 찾기</a>
 						</p>
 					</form>
 				</div>
